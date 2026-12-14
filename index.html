@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de Conductores · TurboYa</title>
+<style>
+:root{
+  --bg1:#e6eef8; --bg2:#dbe6f3; --ink:#16233a; --ink2:#51627d; --line:rgba(40,70,120,.14);
+  --card:rgba(255,255,255,.72); --card2:rgba(255,255,255,.9); --shadow:0 8px 30px rgba(30,60,110,.10);
+  --aaa:#1f3a6e; --a:#1f8a7a; --b:#5b86a8; --c:#d2ac55;
+  --ok:#2e9d57; --warn:#e3b341; --crit:#e8833a; --bad:#c93b3b;
+  --okbg:#d9f1e2; --warnbg:#fbefc7; --critbg:#fbe0cc; --badbg:#f8d6d6; --neutralbg:#e3e8ef;
+  --accent:#2c5fa8; --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg1:#0f1826; --bg2:#142034; --ink:#e8eef8; --ink2:#9fb0c8; --line:rgba(160,190,230,.16);
+    --card:rgba(26,40,62,.72); --card2:rgba(30,46,70,.92); --shadow:0 8px 30px rgba(0,0,0,.35);
+    --aaa:#7fa3e6; --a:#4cc2ae; --b:#86aed0; --c:#e3c070;
+    --okbg:#1c4430; --warnbg:#4a4018; --critbg:#4d2e17; --badbg:#4f2222; --neutralbg:#26364d;
+    --accent:#7fa8e8;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100vh;
+  -webkit-font-smoothing:antialiased;line-height:1.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:clamp(20px,3.2vw,28px);margin:0}
+h2{font-size:clamp(17px,2.4vw,22px);margin:0 0 10px}
+.card{min-width:0;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.muted{color:var(--ink2)}
+.small{font-size:12.5px}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card2);padding:8px 14px;border-radius:12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.field{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:9px 12px;min-width:0;width:100%}
+label.lbl{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 4px;letter-spacing:.02em;text-transform:uppercase}
+
+/* cabecera y filtros */
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+@media (max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.filters{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:0;font-size:13px;padding:9px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rango{font-size:clamp(18px,2.6vw,24px);font-weight:800;letter-spacing:-.01em}
+.weeknav{display:flex;gap:8px;align-items:center;margin-top:6px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--warnbg);color:var(--ink)}
+.demo-banner{background:var(--critbg);border:1px solid var(--crit);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-weight:700}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .v{font-size:clamp(20px,3vw,28px);font-weight:800}
+.kpi .d{font-size:12.5px;font-weight:700}
+.up{color:var(--ok)} .down{color:var(--bad)} .flat{color:var(--ink2)}
+
+/* pestañas de categoria */
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+@media (max-width:420px){.tabs{grid-template-columns:minmax(0,1fr)}}
+.tab{border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;background:var(--card2);display:flex;gap:10px;align-items:center}
+.tab[aria-selected="true"]{box-shadow:0 0 0 2px var(--accent) inset}
+.tab .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:13px}
+.tab .t1{font-weight:800;font-size:14px}
+.tab .t2{font-size:12.5px;color:var(--ink2)}
+.cAAA{background:var(--aaa)} .cA{background:var(--a)} .cB{background:var(--b)} .cC{background:var(--c);color:#3a2d08}
+
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.switch{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.switch input{width:38px;height:22px;accent-color:var(--accent)}
+.novedad{display:flex;gap:8px;align-items:center}
+.dots{display:flex;gap:5px}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
+.dots button[aria-current="true"]{background:var(--accent)}
+
+/* tabla */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+table{border-collapse:collapse;width:100%;min-width:780px}
+th,td{padding:9px 10px;text-align:left;white-space:nowrap;font-size:13.5px}
+th{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card2)}
+th.sort{cursor:pointer;user-select:none}
+th .sub{display:block;text-transform:none;font-weight:500;letter-spacing:0;font-size:11px}
+tbody tr:nth-child(even){background:rgba(90,130,180,.07)}
+td.num,th.num{text-align:right}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12.5px}
+.p-ok{background:var(--okbg);color:var(--ok)} .p-warn{background:var(--warnbg);color:#8a6a00}
+.p-crit{background:var(--critbg);color:#b25611} .p-bad{background:var(--bad);color:#fff}
+.p-up{background:var(--okbg);color:var(--ok)} .p-down{background:var(--badbg);color:var(--bad)} .p-same{background:var(--neutralbg);color:var(--ink2)} .p-new{background:#dce6fb;color:#2c4f9a}
+@media (prefers-color-scheme:dark){.p-warn{color:#f0d37a}.p-crit{color:#f3a86b}.p-new{background:#25375e;color:#a8c2ff}}
+.more{display:flex;justify-content:center;margin-top:10px}
+.empty{padding:26px;text-align:center;color:var(--ink2)}
+
+/* paneles inferiores */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media (max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.donutrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.stat b{font-size:20px}
+.mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+@media (max-width:800px){.mini3{grid-template-columns:minmax(0,1fr)}}
+.mini .t{font-weight:700;font-size:13px;color:var(--ink2)}
+.mini .v{font-size:22px;font-weight:800}
+svg{display:block;max-width:100%}
+.note{margin-top:14px;font-size:12.5px;color:var(--ink2)}
+.note ul{margin:6px 0 0 18px;padding:0}
+
+/* pantallas de acceso */
+.center{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login{width:min(440px,100%)}
+.login .field{margin-bottom:12px}
+.err{color:var(--bad);font-weight:700;margin:6px 0}
+.loading{opacity:.55;pointer-events:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Dashboard de Conductores - TurboYa
+   Conecta con Supabase usando el correo y la clave del usuario (Supabase Auth).
+   La clave "anon" es publica por diseno: los datos solo se entregan a los correos
+   que estan en la tabla dashboard_usuarios (ver DASHBOARD_SQL_1_FUNCIONES.sql).
+   ============================================================ */
+const $app = document.getElementById('app');
+const LS = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN = n => (n==null?'—':Number(n).toLocaleString('es-CO'));
+const fmtM = n => (n==null?'—':'$'+Math.round(Number(n)).toLocaleString('es-CO'));
+const fmtMc = n => { n=Number(n)||0; if(Math.abs(n)>=1e6) return '$'+(n/1e6).toFixed(1).replace('.',',')+' M'; if(Math.abs(n)>=1e3) return '$'+Math.round(n/1e3)+' mil'; return '$'+Math.round(n); };
+
+/* ---------- fechas (todo en UTC para no depender del huso del navegador) ---------- */
+const D = {
+  parse(s){ const [y,m,d]=String(s).slice(0,10).split('-').map(Number); return Date.UTC(y,m-1,d); },
+  iso(ms){ return new Date(ms).toISOString().slice(0,10); },
+  add(s,n){ return D.iso(D.parse(s)+n*86400000); },
+  diff(a,b){ return Math.round((D.parse(a)-D.parse(b))/86400000); },
+  hoy(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date()); },
+  lunes(s){ const w=new Date(D.parse(s)).getUTCDay(); return D.add(s, -((w+6)%7)); },
+  finMes(s){ const d=new Date(D.parse(s)); return D.iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)); },
+  inicioMes(s){ return s.slice(0,8)+'01'; },
+  corto(s){ return new Intl.DateTimeFormat('es',{day:'numeric',month:'short',timeZone:'UTC'}).format(D.parse(s)).replace('.',''); },
+  largo(s){ return new Intl.DateTimeFormat('es',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(D.parse(s)).replace('.',''); },
+  mes(s){ const t=new Intl.DateTimeFormat('es',{month:'long',year:'numeric',timeZone:'UTC'}).format(D.parse(s)); return t.charAt(0).toUpperCase()+t.slice(1); }
+};
+function rangoTxt(d,h){
+  if(d.slice(0,4)===h.slice(0,4)) return D.corto(d)+' – '+D.largo(h);
+  return D.largo(d)+' – '+D.largo(h);
+}
+
+const SIN_LOGIN = true;   // true = sin correo ni contraseña (requiere DASHBOARD_SQL_2_SIN_LOGIN.sql)
+/* ---------- estado ---------- */
+const S = {
+  cfg: { url: 'https://hzrdikgiftdtprhducdq.supabase.co', key: 'sb_publishable_lFfGaZGZgtwi6JvNPsdAqg_qhe7nhwp' },
+  session: null, demo: false, user: '',
+  modo: 'semana', desde: null, hasta: null, ciudad: '', q: '', tab: 'B', compare: false,
+  sort: { k: 'viajes', dir: -1 }, limit: 50, nov: 0,
+  data: null, serie: null, nuevos: null, cargando: false, error: ''
+};
+try { const s = JSON.parse(LS.get('dash_session') || 'null'); if (s && s.access_token) { S.session = s; S.user = s.email || ''; } } catch (e) {}
+
+/* ---------- acceso a Supabase (sin librerias) ---------- */
+async function authFetch(path, body){
+  const r = await fetch(S.cfg.url.replace(/\/+$/,'') + path, { method:'POST',
+    headers:{ apikey:S.cfg.key, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error_description || j.msg || j.message || ('Error '+r.status));
+  return j;
+}
+function guardarSesion(j, email){
+  S.session = { access_token:j.access_token, refresh_token:j.refresh_token, email: email || (j.user && j.user.email) || S.user, exp: Date.now() + (j.expires_in||3600)*1000 };
+  S.user = S.session.email; LS.set('dash_session', JSON.stringify(S.session));
+}
+async function login(email, pass){
+  const j = await authFetch('/auth/v1/token?grant_type=password', { email, password: pass });
+  guardarSesion(j, email);
+}
+async function refrescar(){
+  if(!S.session || !S.session.refresh_token) throw new Error('Sesión vencida');
+  const j = await authFetch('/auth/v1/token?grant_type=refresh_token', { refresh_token: S.session.refresh_token });
+  guardarSesion(j, S.user);
+}
+function salir(){ S.session=null; S.data=S.serie=S.nuevos=null; LS.del('dash_session'); render(); }
+async function rpc(fn, body, reintento){
+  if(S.demo) return DEMO.rpc(fn, body);
+  const hdr = SIN_LOGIN ? { apikey:S.cfg.key, 'Content-Type':'application/json' } : null;
+  if(SIN_LOGIN){
+    const r0 = await fetch(S.cfg.url.replace(/\/+$/,'') + '/rest/v1/rpc/' + fn, { method:'POST', headers:hdr, body: JSON.stringify(body) });
+    const j0 = await r0.json().catch(()=>null);
+    if(!r0.ok) throw new Error((j0 && (j0.message || j0.hint)) || ('Error '+r0.status));
+    return j0;
+  }
+  if(S.session && S.session.exp - Date.now() < 60000){ try{ await refrescar(); }catch(e){ salir(); throw e; } }
+  const r = await fetch(S.cfg.url.replace(/\/+$/,'') + '/rest/v1/rpc/' + fn, { method:'POST',
+    headers:{ apikey:S.cfg.key, Authorization:'Bearer '+S.session.access_token, 'Content-Type':'application/json' },
+    body: JSON.stringify(body) });
+  if(r.status===401 && !reintento){ await refrescar(); return rpc(fn, body, true); }
+  const j = await r.json().catch(()=>null);
+  if(!r.ok){
+    const m = (j && (j.message || j.hint)) || ('Error '+r.status);
+    if(/No autorizado/i.test(m)) throw new Error('Tu correo no está autorizado para ver este dashboard. Pídele al administrador que lo agregue.');
+    throw new Error(m);
+  }
+  return j;
+}
+
+/* ---------- periodo ---------- */
+function ajustarPeriodo(){
+  const hoy = D.hoy();
+  if(S.modo==='semana'){ const l=D.lunes(S.desde||hoy); S.desde=l; S.hasta=D.add(l,6); }
+  else if(S.modo==='mes'){ const i=D.inicioMes(S.desde||hoy); S.desde=i; S.hasta=D.finMes(i); }
+  if(S.hasta < S.desde) S.hasta = S.desde;
+  S.parcial = S.hasta > hoy;
+  if(S.parcial) S.hasta = hoy < S.desde ? S.desde : hoy;
+}
+function periodoInicial(){ const hoy=D.hoy(); S.modo='semana'; S.desde=D.add(D.lunes(hoy),-7); ajustarPeriodo(); }
+
+/* ---------- carga de datos ---------- */
+let cargaId = 0;
+async function cargar(todo){
+  const id = ++cargaId;
+  S.cargando = true; S.error = ''; render();
+  const ciudad = S.ciudad || null;
+  try{
+    const pData = rpc('dash_conductores', { p_desde:S.desde, p_hasta:S.hasta, p_ciudad:ciudad });
+    const pSerie = rpc('dash_serie', { p_hasta:S.hasta, p_semanas:12, p_ciudad:ciudad });
+    const pNuevos = rpc('dash_nuevos', { p_hasta:S.hasta, p_ciudad:ciudad });
+    const [data, serie, nuevos] = await Promise.all([pData, pSerie, pNuevos]);
+    if(id!==cargaId) return;
+    S.data = data; S.serie = serie; S.nuevos = nuevos; S.limit = 50; S.nov = 0;
+  }catch(e){ if(id!==cargaId) return; S.error = e.message || String(e); }
+  S.cargando = false; render();
+}
+
+/* ---------- calculos de pantalla ---------- */
+const RANK = { C:0, B:1, '70+':2 };   // por ahora solo B y C; '70+' = estaba por encima de B el periodo anterior
+const CATS = [
+  { k:'B', t:'B: 31 a 69 viajes', c:'cB' }, { k:'C', t:'C: 0 a 30 viajes', c:'cC' }
+];
+function filas(){
+  if(!S.data) return [];
+  const q = S.q.trim().toLowerCase();
+  return S.data.filas.filter(f => !q || (f.nombre||'').toLowerCase().includes(q) || (f.placa||'').toLowerCase().includes(q) || String(f.telefono||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'§') || String(f.telefono||'').includes(q));
+}
+function cambio(f){
+  if(f.cat_prev==null) return (f.registro >= S.data.desde) ? {t:'Nuevo', c:'p-new'} : {t:'Sin periodo previo', c:'p-same'};
+  const a=RANK[f.cat], b=RANK[f.cat_prev];
+  if(a>b) return {t:'Subió a '+f.cat, c:'p-up'};
+  if(a<b) return {t:'Bajó de '+f.cat_prev, c:'p-down'};
+  return {t:'Mantiene '+f.cat, c:'p-same'};
+}
+function estadoDias(d){
+  if(d==null) return {t:'Sin viajes', c:'p-same', n:9999};
+  if(d<=3) return {t: d===0 ? 'Activo · hoy' : 'Activo · '+d+' d', c:'p-ok', n:d};
+  if(d<=7) return {t:'Inactivo · '+d+' d', c:'p-warn', n:d};
+  if(d<=15) return {t:'CRÍTICO · '+d+' d', c:'p-crit', n:d};
+  return {t:'FUERA DE SERVICIO · '+d+' d', c:'p-bad', n:d};
+}
+function delta(a,b){ if(!b) return {t:a>0?'nuevo':'—', c:'flat'}; const p=(a-b)*100/b; return {t:(p>0?'▲ +':p<0?'▼ ':'= ')+Math.round(p)+'%', c:p>0?'up':p<0?'down':'flat'}; }
+
+/* ---------- graficos SVG ---------- */
+function spark(vals, o){
+  o=o||{}; const w=o.w||260, h=o.h||70, c=o.color||'var(--accent)';
+  if(!vals||!vals.length) return '';
+  const mx=Math.max(...vals,1), mn=Math.min(...vals,0), rg=(mx-mn)||1, st=vals.length>1?(w-8)/(vals.length-1):0;
+  const pts=vals.map((v,i)=>[4+i*st, h-6-((v-mn)/rg)*(h-14)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=line+` L${pts[pts.length-1][0].toFixed(1)} ${h-2} L${pts[0][0].toFixed(1)} ${h-2} Z`;
+  const last=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${esc(o.label||'Tendencia')}" preserveAspectRatio="none">
+    <path d="${area}" fill="${c}" opacity=".16"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="3.6" fill="${c}"/></svg>`;
+}
+function barsMini(vals,o){
+  o=o||{}; const w=260,h=70,c=o.color||'var(--accent)'; if(!vals||!vals.length) return '';
+  const mx=Math.max(...vals,1), bw=(w-8)/vals.length;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${esc(o.label||'Barras')}" preserveAspectRatio="none">`+
+    vals.map((v,i)=>{ const bh=Math.max(2,(v/mx)*(h-8)); return `<rect x="${(4+i*bw+1).toFixed(1)}" y="${(h-4-bh).toFixed(1)}" width="${Math.max(2,bw-3).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${c}" opacity="${i===vals.length-1?1:.55}"/>`; }).join('')+`</svg>`;
+}
+function donut(pct,sz){
+  sz=sz||130; const r=sz/2-12, C=2*Math.PI*r, p=Math.max(0,Math.min(100,pct))/100;
+  return `<svg viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" role="img" aria-label="Tasa de abandono ${pct}%">
+    <circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="16"/>
+    <circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--aaa)" stroke-width="16" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})" stroke-linecap="butt"/>
+    <text x="50%" y="52%" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">${Math.round(pct)}%</text></svg>`;
+}
+function barrasCat(items){
+  const w=360,h=190,pad=28,bw=(w-pad*2)/items.length; const mx=Math.max(...items.map(i=>i.pct),10);
+  const cols={B:'var(--b)',C:'var(--c)'};
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Segmentación de nuevos por categoría">`;
+  for(const g of [0,25,50,75,100].filter(g=>g<=mx+10)){ const y=h-26-(g/mx)*(h-56); s+=`<line x1="${pad}" x2="${w-6}" y1="${y}" y2="${y}" stroke="var(--line)"/>`+`<text x="2" y="${y+4}" font-size="10" fill="var(--ink2)">${g}%</text>`; }
+  items.forEach((it,i)=>{ const bh=(it.pct/mx)*(h-56), x=pad+i*bw+8, y=h-26-bh;
+    const ww=Math.min(bw-16,84), x0=pad+i*bw+(bw-ww)/2; s+=`<rect x="${x0}" y="${y}" width="${ww}" height="${Math.max(bh,1)}" rx="5" fill="${cols[it.cat]}"/><text x="${x0+ww/2}" y="${y-5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${Math.round(it.pct)}%</text><text x="${x0+ww/2}" y="${h-8}" text-anchor="middle" font-size="12" fill="var(--ink2)">${it.cat}</text>`; });
+  return s+'</svg>';
+}
+
+/* ---------- pantallas ---------- */
+function vistaConexion(msg){
+  return `<div class="center"><div class="card login">
+    <h1>Dashboard de Conductores</h1><p class="muted">TurboYa · Configuración inicial (se hace una sola vez en este navegador)</p>
+    ${msg?`<div class="err">${esc(msg)}</div>`:''}
+    <label class="lbl" for="cfgurl">Dirección de Supabase (Project URL)</label>
+    <input class="field" id="cfgurl" value="${esc(S.cfg.url)}" placeholder="https://xxxx.supabase.co" autocomplete="off">
+    <label class="lbl" for="cfgkey">Clave "anon public" de Supabase</label>
+    <input class="field" id="cfgkey" value="${esc(S.cfg.key)}" placeholder="eyJ..." autocomplete="off">
+    <p class="small muted">La clave se encuentra en Supabase → Project Settings → API Keys → <b>anon public</b>. No uses la clave "service_role".</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cfgok">Guardar y continuar</button><button class="btn" id="demo">Ver demo con datos de ejemplo</button></div>
+  </div></div>`;
+}
+function vistaLogin(msg){
+  return `<div class="center"><form class="card login" id="loginf">
+    <h1>Dashboard de Conductores</h1><p class="muted">TurboYa · Ingresa con tu correo autorizado</p>
+    ${msg?`<div class="err" role="alert">${esc(msg)}</div>`:''}
+    <label class="lbl" for="em">Correo</label><input class="field" id="em" type="email" autocomplete="username" required value="${esc(LS.get('dash_email')||'')}">
+    <label class="lbl" for="pw">Contraseña</label><input class="field" id="pw" type="password" autocomplete="current-password" required>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Entrar</button><button class="btn" type="button" id="demo">Ver demo</button><button class="btn" type="button" id="recfg">Cambiar conexión</button></div>
+  </form></div>`;
+}
+function vistaDash(){
+  const fl = filas();
+  const cnt = {B:0,C:0}; fl.forEach(f=>{ if(cnt[f.cat]!=null) cnt[f.cat]++; });
+  const act = fl.filter(f=>f.viajes>0);
+  const vT = fl.reduce((s,f)=>s+f.viajes,0), vP = fl.reduce((s,f)=>s+f.viajes_prev,0);
+  const gT = fl.reduce((s,f)=>s+Number(f.ganancias),0), gP = fl.reduce((s,f)=>s+Number(f.ganancias_prev),0);
+  const aP = fl.filter(f=>f.viajes_prev>0).length;
+  const dV=delta(vT,vP), dG=delta(gT,gP), dA=delta(act.length,aP);
+  const sube=fl.filter(f=>f.cat_prev!=null&&RANK[f.cat]>RANK[f.cat_prev]).length, baja=fl.filter(f=>f.cat_prev!=null&&RANK[f.cat]<RANK[f.cat_prev]).length;
+  const nuevosP=fl.filter(f=>f.cat_prev==null&&f.registro>=S.data.desde).length, crit=fl.filter(f=>f.dias_sin!=null&&f.dias_sin>=8).length;
+  const nov=[`▲ ${sube} conductores subieron de categoría`,`▼ ${baja} conductores bajaron de categoría`,`${nuevosP} conductores nuevos en el periodo`,`${crit} con 8 o más días sin manejar`];
+  const sel = fl.filter(f=>f.cat===S.tab);
+  const k=S.sort.k, dir=S.sort.dir;
+  const val = f => k==='nombre'?(f.nombre||'').toLowerCase(): k==='placa'?(f.placa||''): k==='tendencia'?(f.viajes-f.viajes_prev): k==='dias'?(f.dias_sin==null?99999:f.dias_sin): k==='ganancias'?Number(f.ganancias): f.viajes;
+  sel.sort((a,b)=>{ const x=val(a),y=val(b); return (x<y?-1:x>y?1:0)*dir || (b.viajes-a.viajes); });
+  const vis = sel.slice(0,S.limit);
+  const sr = S.serie||[]; const popSerie = sr.map(s=>s[S.tab]||0);
+  const th=(key,txt,sub,cls)=>`<th class="sort ${cls||''}" data-sort="${key}" aria-sort="${S.sort.k===key?(S.sort.dir>0?'ascending':'descending'):'none'}">${txt}${S.sort.k===key?(S.sort.dir>0?' ▲':' ▼'):''}${sub?`<span class="sub">${sub}</span>`:''}</th>`;
+  const rows = vis.map(f=>{ const c=cambio(f), e=estadoDias(f.dias_sin), t=f.viajes-f.viajes_prev;
+    return `<tr><td>${esc(f.nombre)}<div class="small muted">${esc(f.ciudad||'')} · ${esc(f.vehiculo)}</div></td><td>${esc(f.placa||'—')}</td><td>${esc(f.telefono||'—')}</td>
+      <td class="num"><b>${fmtN(f.viajes)}</b></td>
+      <td class="${t>0?'up':t<0?'down':'flat'}">${t>0?'▲ +':t<0?'▼ ':'= '}${t} viajes</td>
+      <td><span class="pill ${c.c}">${esc(c.t)}</span></td>
+      <td><span class="pill ${e.c}">${esc(e.t)}</span></td>
+      ${S.compare?`<td class="num">${fmtN(f.viajes_prev)}</td><td>${f.cat_prev||'—'}</td><td class="num">${fmtM(f.ganancias_prev)}</td>`:''}
+      <td class="num"><b>${fmtM(f.ganancias)}</b></td></tr>`; }).join('');
+  const n=S.nuevos||{}; const seg=(n.segmentacion||[]); const totSeg=seg.reduce((s,x)=>s+x.n,0)||0;
+  const segItems=seg.map(x=>({cat:x.cat,pct:totSeg?x.n*100/totSeg:0}));
+  const ries=(n.riesgo||[]);
+  const ult=(f)=>sr.length?sr[sr.length-1][f]:0, pen=(f)=>sr.length>1?sr[sr.length-2][f]:0;
+
+  return `<div class="wrap ${S.cargando?'loading':''}">
+  ${S.demo?'<div class="demo-banner" role="status">DATOS DE EJEMPLO — esta es una demostración. Los números no son reales.</div>':''}
+  <div class="top"><div><h1>Dashboard de Conductores</h1><div class="muted small">TurboYa · Cali y Barranquilla ${S.cargando?'<span class="spin"></span>Cargando…':''}</div></div>
+    <div class="right"><span class="small muted">${esc(S.user)}</span><button class="btn" id="refrescar">Actualizar</button>${(S.demo||!SIN_LOGIN)?`<button class="btn" id="salir">${S.demo?'Salir de la demo':'Cerrar sesión'}</button>`:''}</div></div>
+  ${S.error?`<div class="card err" role="alert">${esc(S.error)}</div>`:''}
+
+  <div class="filters">
+    <div class="card"><label class="lbl">Periodo</label>
+      <div class="rango">${esc(S.modo==='mes'?D.mes(S.desde):rangoTxt(S.desde,S.hasta))}</div>
+      ${S.parcial?'<span class="badge">Periodo en curso (parcial)</span>':''}
+      ${S.modo==='semana'?`<div class="weeknav"><button class="btn" id="prev" aria-label="Semana anterior">◀</button><button class="btn" id="next" aria-label="Semana siguiente">▶</button></div>`:''}
+      ${S.modo==='mes'?`<div class="weeknav"><button class="btn" id="prev" aria-label="Mes anterior">◀</button><button class="btn" id="next" aria-label="Mes siguiente">▶</button></div>`:''}
+    </div>
+    <div class="card"><label class="lbl">Selección de periodo</label>
+      <div class="seg" role="group" aria-label="Tipo de periodo">
+        <button data-modo="semana" aria-pressed="${S.modo==='semana'}">Semanas</button><button data-modo="mes" aria-pressed="${S.modo==='mes'}">Mensual</button><button data-modo="custom" aria-pressed="${S.modo==='custom'}">Personalizado</button></div>
+      <div style="margin-top:8px">${S.modo==='custom'
+        ? `<div style="display:flex;gap:8px"><input class="field" type="date" id="d1" value="${S.desde}" aria-label="Desde"><input class="field" type="date" id="d2" value="${S.hasta}" aria-label="Hasta"></div>`
+        : S.modo==='mes' ? `<input class="field" type="month" id="dm" value="${S.desde.slice(0,7)}" aria-label="Mes">`
+        : `<input class="field" type="date" id="dw" value="${S.desde}" aria-label="Cualquier día de la semana">`}</div>
+    </div>
+    <div class="card"><label class="lbl" for="ciu">Ciudad</label>
+      <select class="field" id="ciu"><option value="">Todas</option><option ${S.ciudad==='Cali'?'selected':''}>Cali</option><option ${S.ciudad==='Barranquilla'?'selected':''}>Barranquilla</option></select></div>
+    <div class="card"><label class="lbl" for="q">Buscar</label><input class="field" id="q" type="search" value="${esc(S.q)}" placeholder="Nombre, placa o teléfono"></div>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="small muted">Conductores activos</div><div class="v">${fmtN(act.length)}</div><div class="d ${dA.c}">${dA.t} vs periodo anterior</div></div>
+    <div class="card kpi"><div class="small muted">Viajes</div><div class="v">${fmtN(vT)}</div><div class="d ${dV.c}">${dV.t} vs periodo anterior</div></div>
+    <div class="card kpi"><div class="small muted">Ganancias brutas</div><div class="v">${fmtMc(gT)}</div><div class="d ${dG.c}">${dG.t} vs periodo anterior</div></div>
+    <div class="card kpi"><div class="small muted">Viajes por conductor activo</div><div class="v">${act.length?(vT/act.length).toFixed(1).replace('.',','):'—'}</div><div class="small muted">promedio del periodo</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Categorización de Conductores por Nivel de Viajes Semanales</h2>
+    <div class="tabs" role="tablist">${CATS.map(c=>`<button class="tab" role="tab" data-tab="${c.k}" aria-selected="${S.tab===c.k}"><span class="ic ${c.c}">${c.k}</span><span><span class="t1">${c.t}</span><br><span class="t2">Conductores: ${fmtN(cnt[c.k])}</span></span></button>`).join('')}</div>
+    <div class="tools">
+      <div style="flex:1;min-width:230px"><div class="small muted"><b>Población de la categoría ${S.tab} al tiempo</b> · últimas ${sr.length} semanas</div>${spark(popSerie,{label:'Población categoría '+S.tab,color:'var(--accent)'})}</div>
+      <div><div class="small muted"><b>Novedades</b></div><div class="novedad"><span id="novtxt" style="min-width:210px">${esc(nov[S.nov%4])}</span><span class="dots">${nov.map((x,i)=>`<button data-nov="${i}" aria-label="Novedad ${i+1}" aria-current="${i===S.nov%4}"></button>`).join('')}</span></div></div>
+      <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>Activo (0–3 d)</span><span><i class="dot" style="background:var(--warn)"></i>Inactivo (4–7)</span><span><i class="dot" style="background:var(--crit)"></i>Crítico (8–15)</span><span><i class="dot" style="background:var(--bad)"></i>Fuera de servicio (16+)</span></div>
+      <label class="switch"><input type="checkbox" id="cmp" ${S.compare?'checked':''}> Comparar semanas</label>
+    </div>
+    <div class="tablewrap"><table><thead><tr>
+      ${th('nombre','Nombre y apellido')}${th('placa','Placa')}<th>Teléfono</th>${th('viajes','Viajes','(actual)','num')}${th('tendencia','Tendencia','(actual vs anterior)')}<th>Cambio cat.<span class="sub">(actual vs anterior)</span></th>${th('dias','Días sin manejar','(inactividad)')}
+      ${S.compare?'<th class="num">Viajes anteriores</th><th>Cat. anterior</th><th class="num">Ganancias anteriores</th>':''}${th('ganancias','Ganancias','(actual)','num')}</tr></thead>
+      <tbody>${rows||`<tr><td colspan="${S.compare?11:8}" class="empty">No hay conductores en la categoría ${S.tab} para este periodo.</td></tr>`}</tbody></table></div>
+    ${sel.length>S.limit?`<div class="more"><button class="btn" id="mas">Mostrar más (${fmtN(sel.length-S.limit)} restantes)</button></div>`:''}
+    <div class="small muted" style="margin-top:8px">Mostrando ${fmtN(vis.length)} de ${fmtN(sel.length)} conductores de la categoría ${S.tab}.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Abandono de Nuevos Conductores <span class="muted small">(máx. 15 días de registro)</span></h2>
+      <div class="donutrow">${donut(Number(n.tasa_abandono||0))}
+        <div><div class="stat">Total nuevos registrados: <b>${fmtN(n.total||0)}</b></div><div class="stat">Tasa de abandono (0–15 d): <b>${Number(n.tasa_abandono||0).toString().replace('.',',')}%</b></div><div class="stat">Conductores en riesgo (inactivos más de 8 d): <b>${fmtN(n.en_riesgo||0)}</b></div></div></div>
+      <div class="tablewrap" style="max-height:300px;overflow:auto"><table style="min-width:520px"><thead><tr><th>Nombre y apellido</th><th>Placa</th><th>Teléfono</th><th class="num">Días registrado</th><th class="num">Días sin viajar</th></tr></thead>
+      <tbody>${ries.slice(0,60).map(r=>`<tr><td>${esc(r.nombre)}</td><td>${esc(r.placa||'—')}</td><td>${esc(r.telefono||'—')}</td><td class="num">${r.dias_registro}</td><td class="num"><span class="pill ${r.dias_inactivo>=15?'p-bad':'p-crit'}">${r.dias_inactivo}</span></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No hay nuevos conductores en riesgo.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h2>Segmentación de Nuevos <span class="muted small">(registrados en los últimos 15 días, B y C)</span></h2>
+      ${barrasCat(segItems)}
+      <div class="tablewrap"><table style="min-width:480px"><thead><tr><th>Categoría</th><th class="num">Conductores</th><th class="num">% del total</th><th class="num">Ganancias</th><th class="num">vs 15 d anteriores</th></tr></thead>
+      <tbody>${seg.map(x=>{ const c=CATS.find(c=>c.k===x.cat); const d=x.n_prev? ((x.n-x.n_prev)*100/x.n_prev):null;
+        return `<tr><td><span class="pill ${'p-same'}" style="background:var(--neutralbg)"><b>${x.cat}</b></span></td><td class="num">${x.n}</td><td class="num">${totSeg?Math.round(x.n*100/totSeg):0}%</td><td class="num">${fmtM(x.ganancias)}</td><td class="num ${d==null?'flat':d>0?'up':d<0?'down':'flat'}">${d==null?(x.n?'nuevo':'—'):(d>0?'▲ +':d<0?'▼ ':'= ')+Math.round(d)+'%'}</td></tr>`; }).join('')}</tbody></table></div></div>
+  </div>
+
+  <div class="mini3">
+    <div class="card mini"><div class="t">Viajes por semana</div><div class="v">${fmtN(ult('viajes'))} <span class="small ${delta(ult('viajes'),pen('viajes')).c}">${delta(ult('viajes'),pen('viajes')).t}</span></div>${barsMini(sr.map(s=>s.viajes),{label:'Viajes por semana'})}</div>
+    <div class="card mini"><div class="t">Ganancias por semana</div><div class="v">${fmtMc(ult('ganancias'))} <span class="small ${delta(ult('ganancias'),pen('ganancias')).c}">${delta(ult('ganancias'),pen('ganancias')).t}</span></div>${spark(sr.map(s=>s.ganancias),{label:'Ganancias por semana',color:'var(--a)'})}</div>
+    <div class="card mini"><div class="t">Conductores activos por semana</div><div class="v">${fmtN(ult('activos'))} <span class="small ${delta(ult('activos'),pen('activos')).c}">${delta(ult('activos'),pen('activos')).t}</span></div>${spark(sr.map(s=>s.activos),{label:'Conductores activos',color:'var(--c)'})}</div>
+  </div>
+
+  <div class="card note"><b>Cómo se calcula</b>
+    <ul>
+      <li>Por ahora el dashboard muestra solo los niveles <b>B (31 a 69 viajes por semana)</b> y <b>C (0 a 30)</b>. Los conductores con 70 o más viajes por semana no se incluyen. En periodos de un mes o personalizados se usa el promedio semanal (viajes × 7 ÷ días del periodo).</li>
+      <li>Aparecen los conductores con viajes en el periodo actual o en el anterior, y los registrados dentro del periodo. Solo conductores dados de alta desde el 1 de junio de 2026. Una persona con varios perfiles se cuenta una sola vez.</li>
+      <li>Ganancias brutas = suma del precio de los viajes completados (efectivo y no efectivo). Tendencia y cambio de categoría comparan con el periodo anterior de la misma duración.</li>
+      <li>Días sin manejar = días desde el último viaje completado hasta el fin del periodo (o hasta hoy). Activo 0–3, Inactivo 4–7, Crítico 8–15, Fuera de servicio 16 o más.</li>
+      <li>Nuevos = registrados en los 15 días que terminan en la fecha final del periodo. En riesgo = más de 8 días sin viajar (o sin viajes desde el registro). Segmentación: categoría según su promedio semanal desde el registro.</li>
+    </ul></div>
+  </div>`;
+}
+
+/* ---------- render y eventos ---------- */
+function render(){
+  const foco = document.activeElement && document.activeElement.id;
+  const pos = (foco==='q') ? document.activeElement.selectionStart : null;
+  if(!S.demo && (!S.cfg.url || !S.cfg.key)) $app.innerHTML = vistaConexion(S.error);
+  else if(!S.demo && !S.session && !SIN_LOGIN) $app.innerHTML = vistaLogin(S.error);
+  else if(!S.data) $app.innerHTML = `<div class="center"><div class="card"><span class="spin"></span>${S.error?'':'Cargando datos…'}${S.error?`<div class="err">${esc(S.error)}</div><div style="display:flex;gap:8px"><button class="btn" id="refrescar">Reintentar</button></div>`:''}</div></div>`;
+  else $app.innerHTML = vistaDash();
+  if(foco==='q'){ const q=document.getElementById('q'); if(q){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } }
+}
+document.addEventListener('click', e=>{
+  const t=e.target.closest('button,th.sort'); if(!t) return; const id=t.id;
+  if(id==='cfgok'){ const u=document.getElementById('cfgurl').value.trim(), k=document.getElementById('cfgkey').value.trim();
+    if(!/^https:\/\/.+\..+/.test(u)||k.length<20){ S.error='Revisa la dirección (debe empezar con https://) y la clave.'; return render(); }
+    S.cfg={url:u,key:k}; LS.set('dash_url',u); LS.set('dash_key',k); S.error=''; return render(); }
+  if(id==='recfg'){ S.cfg.key=''; S.error=''; return render(); }
+  if(id==='demo'){ S.demo=true; S.user='demo@ejemplo.com'; periodoInicial(); return cargar(); }
+  if(id==='salir'){ if(S.demo){ S.demo=false; S.data=S.serie=S.nuevos=null; S.error=''; return render(); } return salir(); }
+  if(id==='refrescar'){ return cargar(); }
+  if(id==='prev'||id==='next'){ const s=id==='prev'?-1:1; if(S.modo==='semana'){ S.desde=D.add(S.desde,7*s); } else { const d=new Date(D.parse(S.desde)); S.desde=D.iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+s,1)); } ajustarPeriodo(); return cargar(); }
+  if(t.dataset.modo){ S.modo=t.dataset.modo; if(S.modo==='custom'){ S.desde=S.desde; } ajustarPeriodo(); return cargar(); }
+  if(t.dataset.tab){ S.tab=t.dataset.tab; S.limit=50; return render(); }
+  if(t.dataset.sort){ const k=t.dataset.sort; S.sort = S.sort.k===k ? {k,dir:-S.sort.dir} : {k,dir:(k==='nombre'||k==='placa')?1:-1}; return render(); }
+  if(t.dataset.nov){ S.nov=Number(t.dataset.nov); return render(); }
+  if(id==='mas'){ S.limit+=100; return render(); }
+});
+document.addEventListener('change', e=>{
+  const id=e.target.id;
+  if(id==='ciu'){ S.ciudad=e.target.value; return cargar(); }
+  if(id==='cmp'){ S.compare=e.target.checked; return render(); }
+  if(id==='dw'&&e.target.value){ S.desde=e.target.value; ajustarPeriodo(); return cargar(); }
+  if(id==='dm'&&e.target.value){ S.desde=e.target.value+'-01'; ajustarPeriodo(); return cargar(); }
+  if(id==='d1'||id==='d2'){ const a=document.getElementById('d1').value, b=document.getElementById('d2').value; if(a&&b&&a<=b&&D.diff(b,a)<=400){ S.desde=a; S.hasta=b; S.parcial=b>D.hoy(); return cargar(); } }
+});
+document.addEventListener('input', e=>{ if(e.target.id==='q'){ S.q=e.target.value; S.limit=50; render(); } });
+document.addEventListener('submit', async e=>{
+  if(e.target.id!=='loginf') return; e.preventDefault();
+  const em=document.getElementById('em').value.trim(), pw=document.getElementById('pw').value;
+  try{ await login(em,pw); LS.set('dash_email',em); S.error=''; periodoInicial(); cargar(); }
+  catch(err){ S.error = /invalid/i.test(err.message) ? 'Correo o contraseña incorrectos.' : err.message; render(); }
+});
+
+/* ============================================================
+   MODO DEMO: datos inventados, solo para ver como se ve el dashboard
+   ============================================================ */
+const DEMO = (function(){
+  let seed=20260101; const rnd=()=>{ seed=(seed*1664525+1013904223)%4294967296; return seed/4294967296; };
+  const nom=['Juan','Carlos','Andrés','Luis','Miguel','Jorge','Camilo','Sebastián','Daniel','Felipe','David','Oscar','Mario','Hernán','Julián','Esteban'];
+  const ape=['Pérez','Gómez','Rodríguez','Martínez','Hernández','López','Díaz','Vargas','Castro','Ramírez','Torres','Moreno','Rojas','Ortiz','Salazar','Quintero'];
+  const hoy=D.hoy(); const P=[];
+  for(let i=0;i<460;i++){
+    const nu=rnd()<0.22; const reg= nu ? D.add(hoy,-Math.floor(rnd()*30)) : D.add('2026-06-01',Math.floor(rnd()*(D.diff(hoy,'2026-06-01')-30)));
+    const r=rnd(); const base = r<0.07?105+rnd()*40 : r<0.2?72+rnd()*28 : r<0.55?32+rnd()*36 : 3+rnd()*27;
+    P.push({id:i,nombre:nom[Math.floor(rnd()*16)]+' '+ape[Math.floor(rnd()*16)],placa:(rnd()<.45?'':String.fromCharCode(65+Math.floor(rnd()*26))+String.fromCharCode(65+Math.floor(rnd()*26))+String.fromCharCode(65+Math.floor(rnd()*26)))+(rnd()<.45?'':'')|| '',
+      tel:'+57 3'+(100000000+Math.floor(rnd()*89999999)),ciudad:rnd()<.8?'Cali':'Barranquilla',vehiculo:rnd()<.6?'Moto':'Carro',registro:reg,base,gp:9000+rnd()*9000,churn:rnd()<.18?D.add(hoy,-Math.floor(rnd()*40)):null,sd:Math.floor(rnd()*1e6)});
+    const p=P[i]; if(!p.placa) p.placa=String.fromCharCode(65+i%26)+String.fromCharCode(65+(i*7)%26)+String.fromCharCode(65+(i*3)%26)+(100+i%899);
+  }
+  const wk=(p,ini)=>{ const w=Math.floor(D.parse(ini)/604800000); let s=(p.sd*31+w*977)%100003; const x=((s*9301+49297)%233280)/233280; const reg=D.diff(ini,p.registro); if(reg<-6) return 0; if(p.churn&&ini>p.churn) return 0; return Math.max(0,Math.round(p.base*(0.7+0.6*x)*(reg<7?Math.max(.2,(reg+7)/14):1))); };
+  const per=(p,d,h)=>{ const dias=D.diff(h,d)+1; const ini=D.lunes(d); const v=Math.round(wk(p,ini)*dias/7); return {v,g:Math.round(v*p.gp)}; };
+  const ultimo=(p,h)=>{ const x=D.add(h,-Math.floor(((p.sd%97)/97)*3)); if(p.churn&&p.churn<h) return p.churn; return per(p,D.add(h,-6),h).v>0? x : D.add(h,-(8+p.sd%30)); };
+  const cat=v=>{ v=Math.round(v); return v>=70?null:v>=31?'B':'C'; };
+  return { rpc(fn,b){ return new Promise(res=>setTimeout(()=>res(this[fn](b)),250)); },
+    dash_conductores(b){ const dias=D.diff(b.p_hasta,b.p_desde)+1, pd=D.add(b.p_desde,-dias), ph=D.add(b.p_desde,-1), ref=b.p_hasta>hoy?hoy:b.p_hasta; const out=[];
+      for(const p of P){ if(b.p_ciudad&&p.ciudad!==b.p_ciudad) continue; if(p.registro>b.p_hasta) continue; const c=per(p,b.p_desde,b.p_hasta), a=per(p,pd,ph);
+        if(cat(c.v*7/dias)!==null&&(c.v>0||a.v>0||(p.registro>=b.p_desde&&p.registro<=b.p_hasta))){ const u=(c.v>0||a.v>0)?ultimo(p,b.p_hasta):null;
+          out.push({nombre:p.nombre,placa:p.placa,telefono:p.tel,ciudad:p.ciudad,vehiculo:p.vehiculo,registro:p.registro,viajes:c.v,ganancias:c.g,viajes_prev:a.v,ganancias_prev:a.g,semanal:Math.round(c.v*70/dias)/10,cat:cat(c.v*7/dias),cat_prev:a.v>0?(cat(a.v*7/dias)||'70+'):null,ultimo_viaje:u,dias_sin:u?Math.max(0,D.diff(ref,u)):null}); } }
+      out.sort((x,y)=>y.viajes-x.viajes); return {desde:b.p_desde,hasta:b.p_hasta,dias,prev_desde:pd,prev_hasta:ph,filas:out}; },
+    dash_serie(b){ const out=[]; for(let i=11;i>=0;i--){ const h=D.add(b.p_hasta,-7*i), d=D.add(h,-6); let v=0,g=0,ac=0,cnt={B:0,C:0};
+        for(const p of P){ if(b.p_ciudad&&p.ciudad!==b.p_ciudad) continue; const r=per(p,d,h); if(r.v>0&&cat(r.v)){ v+=r.v; g+=r.g; ac++; cnt[cat(r.v)]++; } }
+        out.push({desde:d,hasta:h,viajes:v,ganancias:g,activos:ac,...cnt}); } return out; },
+    dash_nuevos(b){ const lista=[]; const h=b.p_hasta; const arma=(hh)=>{ const r=[]; for(const p of P){ if(b.p_ciudad&&p.ciudad!==b.p_ciudad) continue; const dr=D.diff(hh,p.registro); if(dr<0||dr>14) continue; const v=per(p,D.add(hh,-Math.min(13,dr)),hh); const u=ultimo(p,hh); const inact= v.v>0 ? Math.max(0,D.diff(hh,u)) : dr; r.push({p,dr,v:v.v,g:v.g,inact,cat:cat(v.v*7/Math.min(14,dr+1))}); } return r; };
+      const c=arma(h).filter(x=>x.cat), a=arma(D.add(h,-15)).filter(x=>x.cat); const riesgo=c.filter(x=>x.inact>8).sort((x,y)=>y.inact-x.inact).map(x=>({nombre:x.p.nombre,placa:x.p.placa,telefono:x.p.tel,ciudad:x.p.ciudad,dias_registro:x.dr,dias_inactivo:x.inact,viajes:x.v}));
+      return {hasta:h,total:c.length,en_riesgo:riesgo.length,tasa_abandono:c.length?Math.round(riesgo.length*1000/c.length)/10:0,riesgo,segmentacion:['B','C'].map(k=>({cat:k,n:c.filter(x=>x.cat===k).length,ganancias:c.filter(x=>x.cat===k).reduce((s,x)=>s+x.g,0),n_prev:a.filter(x=>x.cat===k).length}))}; } };
+})();
+
+/* ---------- arranque ---------- */
+periodoInicial();
+if(SIN_LOGIN || (S.session && S.cfg.key)){ render(); cargar(); } else render();
+</script>
+</body>
+</html>

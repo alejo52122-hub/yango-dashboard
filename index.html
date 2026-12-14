@@ -236,15 +236,20 @@ function periodoInicial(){ const hoy=D.hoy(); S.modo='semana'; S.desde=D.add(D.l
 let cargaId = 0;
 async function cargar(todo){
   const id = ++cargaId;
-  S.cargando = true; S.error = ''; render();
+  S.cargando = true; S.error = ''; S.aviso = ''; render();
   const ciudad = S.ciudad || null;
   try{
     const pData = rpc('dash_conductores', { p_desde:S.desde, p_hasta:S.hasta, p_ciudad:ciudad });
     const pSerie = rpc('dash_serie', { p_hasta:S.hasta, p_semanas:12, p_ciudad:ciudad });
     const pNuevos = rpc('dash_nuevos', { p_hasta:S.hasta, p_ciudad:ciudad });
-    const [data, serie, nuevos] = await Promise.all([pData, pSerie, pNuevos]);
+    const [rd, rs, rn] = await Promise.allSettled([pData, pSerie, pNuevos]);
     if(id!==cargaId) return;
-    S.data = data; S.serie = serie; S.nuevos = nuevos; S.limit = 50; S.nov = 0;
+    if(rd.status!=='fulfilled') throw rd.reason;
+    S.data = rd.value; S.limit = 50; S.nov = 0;
+    S.serie = rs.status==='fulfilled' ? rs.value : [];
+    S.nuevos = rn.status==='fulfilled' ? rn.value : {};
+    S.aviso = [rs.status!=='fulfilled'?'las gráficas semanales':'', rn.status!=='fulfilled'?'la sección de nuevos conductores':''].filter(Boolean).join(' y ');
+    if(S.aviso) S.aviso = 'No se pudo cargar '+S.aviso+' (tardó demasiado). Pulsa Actualizar para reintentar.';
   }catch(e){ if(id!==cargaId) return; S.error = e.message || String(e); }
   S.cargando = false; render();
 }
@@ -369,6 +374,7 @@ function vistaDash(){
   <div class="top"><div><h1>Dashboard de Conductores</h1><div class="muted small">TurboYa · Cali y Barranquilla ${S.cargando?'<span class="spin"></span>Cargando…':''}</div></div>
     <div class="right"><span class="small muted">${esc(S.user)}</span><button class="btn" id="refrescar">Actualizar</button>${(S.demo||!SIN_LOGIN)?`<button class="btn" id="salir">${S.demo?'Salir de la demo':'Cerrar sesión'}</button>`:''}</div></div>
   ${S.error?`<div class="card err" role="alert">${esc(S.error)}</div>`:''}
+  ${S.aviso?`<div class="demo-banner" role="status">${esc(S.aviso)}</div>`:''}
 
   <div class="filters">
     <div class="card"><label class="lbl">Periodo</label>
